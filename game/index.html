@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen Labyrinth — find the exit, earn XP</title>
+<meta name="description" content="A complete offline maze game: generated labyrinths, a map that fills as you explore, coins, keys, missions, top scores and a tutorial.">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Lumen <span>Labyrinth</span></h1>
+      <p class="sub" data-i18n="tagline">Find the glowing exit. Every step lights the map.</p>
+    </div>
+    <div class="account" aria-label="Your account">
+      <div class="avatar" aria-hidden="true">M</div>
+      <div class="account-meta">
+        <strong id="accountName">menunggu</strong>
+        <span><span data-i18n="level">Level</span> <b id="accountLevel">1</b> · <span id="accountXp">0</span> XP</span>
+        <span class="balance"><span data-i18n="balance">Balance</span>: <b id="balanceValue">0</b> <span id="currencyLabel">coins</span></span>
+      </div>
+      <button class="alt small-btn" id="settingsBtn" type="button">⚙ <span data-i18n="settings">Settings</span></button>
+    </div>
+  </header>
+
+  <div class="bar" role="status" aria-label="Run status">
+    <span class="chip">🏁 <span data-i18n="level">Level</span> <b id="hudLevel">1</b></span>
+    <span class="chip">⏱ <b id="hudTime">0:00</b></span>
+    <span class="chip">👣 <span data-i18n="moves">Moves</span> <b id="hudMoves">0</b></span>
+    <span class="chip">⭐ <span data-i18n="score">Score</span> <b id="hudScore">0</b></span>
+    <span class="chip">🪙 <b id="hudCoins">0</b></span>
+    <span class="chip">🔑 <b id="hudKeys">0</b></span>
+    <span class="chip">🗺 <span data-i18n="explored">Explored</span> <b id="hudExplored">0%</b></span>
+  </div>
+
+  <main class="grid">
+    <section class="col maincol">
+      <div class="card game-card">
+        <canvas id="game" width="720" height="720" aria-label="Maze board. Use arrow keys, WASD, swipe, the touch pad, or click a cell to walk there."></canvas>
+        <p id="status" role="status" aria-live="polite"></p>
+        <div class="controls">
+          <button id="newBtn" type="button">↻ <span data-i18n="newMaze">New maze</span></button>
+          <button class="alt" id="hintBtn" type="button">💡 <span data-i18n="hint">Hint</span> (<span id="hintsLeft">3</span>)</button>
+          <button class="alt" id="pauseBtn" type="button">⏸ <span data-i18n="pause">Pause</span></button>
+          <button class="alt" id="tutorialBtn" type="button">🎓 <span data-i18n="tutorial">Tutorial</span></button>
+          <label class="seed-label"><span data-i18n="difficulty">Difficulty</span>
+            <select id="difficulty">
+              <option value="easy">Easy</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
+        </div>
+        <div class="pad" aria-label="Touch pad">
+          <span></span><button type="button" data-dir="up" aria-label="Move up">↑</button><span></span>
+          <button type="button" data-dir="left" aria-label="Move left">←</button>
+          <button type="button" data-dir="down" aria-label="Move down">↓</button>
+          <button type="button" data-dir="right" aria-label="Move right">→</button>
+        </div>
+        <p class="small center" data-i18n="controlsHelp">Keyboard: arrows / WASD · Mouse: click a cell to walk · Touch: swipe or pad</p>
+      </div>
+
+      <div class="card" id="tutorialCard">
+        <h3>🎓 <span data-i18n="howToPlay">How to play</span></h3>
+        <ol class="small steps">
+          <li data-i18n="step1">You are the glowing orb. Reach the green exit portal.</li>
+          <li data-i18n="step2">The map fills in as you explore — visited corridors stay lit.</li>
+          <li data-i18n="step3">Grab coins for score and keys to open golden gates.</li>
+          <li data-i18n="step4">Finish fast with few moves for a bigger score. Hints cost points.</li>
+          <li data-i18n="step5">Each level is a bigger labyrinth. Daily maze uses today's seed.</li>
+        </ol>
+        <div class="controls">
+          <button class="alt" id="dailyBtn" type="button">📅 <span data-i18n="dailyMaze">Daily maze</span></button>
+          <button class="alt" id="soundBtn" type="button">🔊 <span data-i18n="sound">Sound</span>: <span id="soundState">on</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📰 <span data-i18n="news">News</span></h3>
+        <ul class="small">
+          <li><b>Season 1 is live</b> — bigger labyrinths, golden gates and a daily seed.</li>
+          <li><b>Weekly draw</b> — when 100 members are active, one wins XP, coins or a token (virtual).</li>
+          <li><b>Eye-comfort theme</b> — switch it in Settings if the glow is too bright.</li>
+        </ul>
+      </div>
+    </section>
+
+    <aside class="col sidecol">
+      <div class="card promo-card">
+        <h3>🎁 <span data-i18n="promotion">Promotion</span></h3>
+        <p class="small" data-i18n="dailyLoginText">Daily login: claim +50 XP once a day.</p>
+        <button id="dailyClaimBtn" type="button">Claim +50 XP</button>
+        <p class="small" id="gachaText">Weekly gacha: <b id="gachaMembers">87</b>/100 active members.</p>
+        <div class="meter"><i id="gachaMeter"></i></div>
+        <button class="alt" id="gachaBtn" type="button">🎰 <span data-i18n="spinGacha">Spin gacha (virtual)</span></button>
+        <p class="small" id="promoResult" role="status"></p>
+        <label class="small"><span data-i18n="promoCode">Promo code</span>
+          <span class="inline"><input id="promoInput" type="text" placeholder="LUMEN10" autocomplete="off">
+          <button class="alt small-btn" id="promoBtn" type="button">OK</button></span>
+        </label>
+      </div>
+
+      <div class="card">
+        <h3>🏆 Top Score</h3>
+        <div class="lb" id="leaderboard"></div>
+        <p class="small"><span data-i18n="yourBest">Your best</span>: <b class="mybest" id="myBest">0</b></p>
+      </div>
+
+      <div class="card">
+        <h3>🎯 <span data-i18n="missions">Mission centre</span></h3>
+        <p class="small"><span data-i18n="levelProgress">Level progress</span>: <b id="levelProgressPct">0%</b></p>
+        <div class="meter"><i id="levelMeter"></i></div>
+        <ul class="missions" id="missionList"></ul>
+      </div>
+
+      <div class="card">
+        <h3>💬 <span data-i18n="chat">Chat room</span></h3>
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <span class="inline">
+          <input id="chatInput" type="text" maxlength="120" placeholder="Say something…" autocomplete="off">
+          <button class="alt small-btn" id="chatBtn" type="button">Send</button>
+        </span>
+        <p class="small" data-i18n="chatNote">Demo room — messages stay on this device.</p>
+      </div>
+
+      <div class="card">
+        <h3>👥 <span data-i18n="referral">Referral</span></h3>
+        <p class="small" data-i18n="referralText">Invite friends: you both earn 100 virtual coins when they finish level 1.</p>
+        <span class="inline">
+          <input id="referralCode" type="text" readonly value="LUMEN-MENUNGGU">
+          <button class="alt small-btn" id="copyReferralBtn" type="button">Copy</button>
+        </span>
+        <p class="small" id="referralResult" role="status"></p>
+      </div>
+
+      <div class="card" id="settingsCard">
+        <h3>⚙ <span data-i18n="accountSettings">Account &amp; settings</span></h3>
+        <label class="small"><span data-i18n="language">Language</span>
+          <select id="languageSelect">
+            <option value="en">English</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="zh">中文</option>
+          </select>
+        </label>
+        <label class="small"><span data-i18n="currency">Currency</span>
+          <select id="currencySelect">
+            <option value="coins">Coins</option>
+            <option value="IDR">IDR (Rp)</option>
+            <option value="PHP">Peso (₱)</option>
+            <option value="USD">USD ($)</option>
+          </select>
+        </label>
+        <label class="small check"><input type="checkbox" id="eyeComfort"> <span data-i18n="eyeComfort">Eye-comfort theme</span></label>
+        <label class="small check"><input type="checkbox" id="fogToggle" checked> <span data-i18n="fog">Fog of war (map fills as you go)</span></label>
+        <h4>🔐 <span data-i18n="walletSecurity">Wallet security</span></h4>
+        <ul class="small">
+          <li data-i18n="security1">We never ask for your seed phrase or private key.</li>
+          <li data-i18n="security2">Check the address bar before signing anything (anti-phishing).</li>
+          <li data-i18n="security3">Use a passkey and review every transaction simulation.</li>
+        </ul>
+        <p class="small"><span data-i18n="monthlyPl">This month</span>: <b id="monthlyPl">+0%</b> · <span data-i18n="depositNote">Deposit menu is a virtual demo — no real money moves.</span></p>
+        <div class="controls">
+          <button class="alt small-btn" id="depositBtn" type="button">⬇ <span data-i18n="deposit">Deposit (demo)</span></button>
+          <button class="alt small-btn" id="supportBtn" type="button">🛟 <span data-i18n="support">Live support</span></button>
+        </div>
+        <p class="small" id="supportResult" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3>🔎 <span data-i18n="explore">Explore games</span></h3>
+        <span class="inline">
+          <input id="exploreInput" type="search" placeholder="Search games…" autocomplete="off">
+        </span>
+        <ul class="small" id="exploreList"></ul>
+        <p class="small social">🌐 X · Discord · Telegram — <span data-i18n="community">community</span></p>
+      </div>
+
+      <div class="card">
+        <h3>ℹ️ About Us</h3>
+        <p class="small" data-i18n="aboutText">Lumen Labyrinth is an original offline maze game. No network, no downloads — every maze is generated on your device.</p>
+        <p class="small">MIT License · v1.0</p>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="winOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <h2 id="winTitle">🎉 <span data-i18n="youEscaped">You escaped!</span></h2>
+    <p id="winStats"></p>
+    <div class="controls center">
+      <button id="nextLevelBtn" type="button">▶ <span data-i18n="nextLevel">Next level</span></button>
+      <button class="alt" id="replayBtn" type="button">↻ <span data-i18n="replay">Replay</span></button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
